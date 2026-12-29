@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="钢铁前线：一款零依赖、可直接在浏览器运行的 Canvas 坦克大战小游戏。守住指挥核心，击退三个战区的敌军装甲纵队。">
+  <meta name="theme-color" content="#0a1016">
+  <title>钢铁前线 · 坦克守卫战</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%230b1219'/%3E%3Cpath d='M18 4 30 8.5v9.2c0 7.4-4.9 12.4-12 15.8-7.1-3.4-12-8.4-12-15.8V8.5L18 4Z' fill='none' stroke='%23ff8a4c' stroke-width='2'/%3E%3Crect x='14' y='10' width='8' height='4' rx='1' fill='%2343e6b3'/%3E%3Crect x='12' y='15' width='12' height='9' rx='2' fill='%2343e6b3'/%3E%3Crect x='17' y='7' width='2' height='9' rx='1' fill='%23ffcf7a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="钢铁前线 坦克守卫战">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" role="presentation">
+            <path d="M20 3.5 34 8.8v10.4c0 8.4-5.5 14.1-14 18.1-8.5-4-14-9.7-14-18.1V8.8L20 3.5Z" fill="none" stroke="currentColor" stroke-width="2.2"/>
+            <rect x="16" y="14" width="8" height="4" rx="1.2" fill="currentColor"/>
+            <rect x="15.2" y="11" width="2.6" height="10" rx="1.2" fill="currentColor"/>
+            <rect x="12.5" y="20" width="15" height="9.5" rx="2.4" fill="currentColor"/>
+            <circle cx="20" cy="23.2" r="3.2" fill="#0b131b"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>钢铁前线</strong>
+          <span>STEEL FRONTLINE · 坦克守卫战</span>
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="status-pill" id="statusPill" data-state="menu" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">待命</span>
+        </div>
+
+        <button class="btn btn-utility" id="soundBtn" type="button" aria-pressed="true" title="音效开关 (M)">
+          <svg class="icon icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.6l4.4 3.8V5.7L7.6 9.5H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M15.3 9.2a4 4 0 0 1 0 5.6M17.9 6.7a7.6 7.6 0 0 1 0 10.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.6l4.4 3.8V5.7L7.6 9.5H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span id="soundLabel">音效开</span>
+        </button>
+
+        <button class="btn btn-utility" id="pauseBtn" type="button" data-mode="pause" title="暂停 / 继续 (P)" disabled>
+          <svg class="icon icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="5.5" width="3.5" height="13" rx="1" fill="currentColor"/>
+            <rect x="13.5" y="5.5" width="3.5" height="13" rx="1" fill="currentColor"/>
+          </svg>
+          <svg class="icon icon-play" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5.6v12.8l10.2-6.4L8 5.6Z" fill="currentColor"/>
+          </svg>
+          <span id="pauseLabel">暂停</span>
+        </button>
+
+        <button class="btn btn-primary btn-compact" id="restartTopBtn" type="button" title="重新开始 (R)" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1M19.2 4.8v4.4h-4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>重新开始</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage-column" aria-label="游戏战场">
+        <div class="stage-frame">
+          <div class="screen-bar">
+            <div class="screen-meta">
+              <span class="screen-rec"><i aria-hidden="true"></i> LIVE FEED</span>
+              <span class="screen-divider" aria-hidden="true">/</span>
+              <span id="feedSector">SECTOR 01</span>
+              <span class="screen-sub" id="feedLevelName">外围防线</span>
+            </div>
+            <div class="screen-meta screen-meta--right">
+              <span class="screen-chip">GRID 13 × 13</span>
+              <span class="screen-clock" title="当前战区用时">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 5.5v3.2l2.2 1.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <span id="clockLabel">00:00</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="stage" id="stage">
+            <canvas id="gameCanvas" width="624" height="624" role="img" aria-label="坦克大战战场画面：使用方向键或 WASD 移动坦克，空格或 J 开火"></canvas>
+            <div class="stage-fx" aria-hidden="true"></div>
+
+            <div class="stage-banner" id="stageBanner" aria-hidden="true">
+              <span id="bannerKicker">SECTOR 01</span>
+              <strong id="bannerTitle">外围防线</strong>
+            </div>
+
+            <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle"></div>
+          </div>
+        </div>
+
+        <div class="touch-controls" aria-label="触控操作">
+          <div class="dpad">
+            <button class="touch-btn dpad-up" type="button" data-touch="up" aria-label="向上移动">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14.5 7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="touch-btn dpad-left" type="button" data-touch="left" aria-label="向左移动">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="dpad-core" aria-hidden="true"></span>
+            <button class="touch-btn dpad-right" type="button" data-touch="right" aria-label="向右移动">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="touch-btn dpad-down" type="button" data-touch="down" aria-label="向下移动">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9.5 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="touch-actions">
+            <p class="touch-tip">方向键移动<br>按住开火</p>
+            <button class="touch-fire" type="button" data-touch="fire" aria-label="开火">
+              <span>FIRE</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="战况面板">
+        <section class="panel mission-panel">
+          <div class="panel-top">
+            <span class="eyebrow">MISSION BRIEF</span>
+            <span class="panel-counter" id="levelCounter">01 / 03</span>
+          </div>
+          <div class="mission-head">
+            <div class="mission-name">
+              <span class="mission-code" id="levelCode">SECTOR 01</span>
+              <h2 id="levelName">外围防线</h2>
+            </div>
+            <div class="threat" aria-label="威胁等级">
+              <span class="threat-label" id="threatLabel">低威胁</span>
+              <span class="threat-bars" id="threatBars" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+          </div>
+          <p class="mission-desc" id="levelDesc">穿过零散的砖墙掩体，在开阔地带拦截敌军先头部队。</p>
+          <div class="terrain-legend" aria-label="地形说明">
+            <span><i class="swatch swatch-brick" aria-hidden="true"></i>砖墙可破</span>
+            <span><i class="swatch swatch-steel" aria-hidden="true"></i>钢板免疫</span>
+            <span><i class="swatch swatch-water" aria-hidden="true"></i>水域阻车</span>
+            <span><i class="swatch swatch-tree" aria-hidden="true"></i>丛林遮蔽</span>
+          </div>
+        </section>
+
+        <section class="panel stats-panel" aria-label="得分与装甲">
+          <div class="score-row">
+            <div class="score-block">
+              <span class="eyebrow">SCORE</span>
+              <strong class="score-value" id="scoreValue">000000</strong>
+            </div>
+            <div class="best-block">
+              <span class="eyebrow">BEST</span>
+              <strong id="bestValue">000000</strong>
+            </div>
+          </div>
+          <div class="panel-divider" aria-hidden="true"></div>
+          <div class="lives-row">
+            <div class="lives-copy">
+              <span class="eyebrow">ARMOR</span>
+              <span class="lives-label">装甲储备</span>
+            </div>
+            <div class="lives-pips" id="livesList" role="img" aria-label="剩余装甲 3 / 3"></div>
+          </div>
+        </section>
+
+        <section class="panel enemy-panel" aria-label="敌军剩余">
+          <div class="panel-top">
+            <span class="eyebrow">HOSTILE FORCES</span>
+            <span class="enemy-count"><strong id="enemyRemaining">12</strong><span> / <span id="enemyTotal">12</span></span></span>
+          </div>
+          <div class="progress-track" id="enemyProgress" role="progressbar" aria-label="敌军清除进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="enemyProgressBar"></span>
+          </div>
+          <div class="enemy-breakdown">
+            <span class="enemy-chip chip-basic" id="chipBasic"><i aria-hidden="true"></i>轻型<b id="countBasic">0</b></span>
+            <span class="enemy-chip chip-fast" id="chipFast"><i aria-hidden="true"></i>突击<b id="countFast">0</b></span>
+            <span class="enemy-chip chip-heavy" id="chipHeavy"><i aria-hidden="true"></i>重装<b id="countHeavy">0</b></span>
+          </div>
+        </section>
+
+        <section class="panel controls-panel">
+          <div class="panel-top">
+            <span class="eyebrow">FIELD MANUAL</span>
+            <span class="panel-note">键位</span>
+          </div>
+          <dl class="key-list">
+            <div class="key-row">
+              <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="key-or">或</span><kbd class="kbd-wide">方向键</kbd></dt>
+              <dd>移动</dd>
+            </div>
+            <div class="key-row">
+              <dt><kbd class="kbd-wide">Space</kbd><span class="key-or">/</span><kbd>J</kbd></dt>
+              <dd>开火</dd>
+            </div>
+            <div class="key-row">
+              <dt><kbd>P</kbd><span class="key-or">/</span><kbd class="kbd-wide">Esc</kbd></dt>
+              <dd>暂停</dd>
+            </div>
+            <div class="key-row">
+              <dt><kbd>R</kbd></dt>
+              <dd>重新开始</dd>
+            </div>
+            <div class="key-row">
+              <dt><kbd>M</kbd></dt>
+              <dd>音效开关</dd>
+            </div>
+          </dl>
+          <p class="field-tip"><span aria-hidden="true">!</span>炮弹可越过水域，但会被钢板与砖墙挡住。护盾消失前，敌军炮火无法伤到你。</p>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <span>STEEL FRONTLINE <i>·</i> Canvas 2D / 零依赖 / 离线可玩</span>
+      <span>把指挥核心守到最后。</span>
+    </footer>
+  </div>
+
+  <div class="sr-only" id="liveRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="src/config.js"></script>
+  <script src="src/levels.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

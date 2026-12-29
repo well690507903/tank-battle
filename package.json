@@ -1,0 +1,22 @@
+{
+  "name": "steel-frontline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "钢铁前线：零依赖、可直接在浏览器运行的 Canvas 坦克大战小游戏",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test tests/game.test.js"
+  },
+  "keywords": [
+    "game",
+    "canvas",
+    "tank",
+    "battle-city",
+    "vanilla-javascript"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
