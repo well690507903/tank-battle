@@ -89,6 +89,64 @@
     }),
   });
 
+  /*
+   * 难度配置
+   * 只作用于敌方属性、刷新节奏与玩家初始装甲/护盾；分数规则在所有难度下保持一致。
+   * 默认「老兵」为标准难度，所有倍率均为 1，装甲/护盾/同屏上限直接沿用基础配置。
+   */
+  const MAX_ACTIVE_ENEMIES = 4;
+
+  const DIFFICULTIES = Object.freeze({
+    easy: Object.freeze({
+      id: 'easy',
+      label: '新兵',
+      tag: '轻松',
+      code: 'RECRUIT',
+      name: '新兵模式',
+      summary: '5 格装甲 · 敌军更慢、射速更低 · 同屏最多 3 辆',
+      lives: 5,
+      enemySpeed: 0.82,
+      enemyBulletSpeed: 0.82,
+      enemyReload: 1.35,
+      spawnInterval: 1.35,
+      maxActiveEnemies: 3,
+      respawnShield: 3.2,
+    }),
+    normal: Object.freeze({
+      id: 'normal',
+      label: '老兵',
+      tag: '标准 · 默认',
+      code: 'VETERAN',
+      name: '老兵模式',
+      summary: '3 格装甲 · 标准敌军属性与刷新节奏 · 同屏最多 4 辆',
+      lives: PLAYER.lives,
+      enemySpeed: 1,
+      enemyBulletSpeed: 1,
+      enemyReload: 1,
+      spawnInterval: 1,
+      maxActiveEnemies: MAX_ACTIVE_ENEMIES,
+      respawnShield: PLAYER.respawnShield,
+    }),
+    hard: Object.freeze({
+      id: 'hard',
+      label: '精英',
+      tag: '硬核',
+      code: 'ELITE',
+      name: '精英模式',
+      summary: '2 格装甲 · 敌军更快、射速与刷新更密集 · 同屏最多 5 辆',
+      lives: 2,
+      enemySpeed: 1.12,
+      enemyBulletSpeed: 1.1,
+      enemyReload: 0.82,
+      spawnInterval: 0.84,
+      maxActiveEnemies: 5,
+      respawnShield: 2.1,
+    }),
+  });
+
+  const DIFFICULTY_ORDER = Object.freeze(['easy', 'normal', 'hard']);
+  const DEFAULT_DIFFICULTY = 'normal';
+
   const ENEMY_SIZE = 36;
   const BULLET_SIZE = 8;
   const SPAWN_POINTS = Object.freeze([
@@ -99,11 +157,11 @@
   const PLAYER_SPAWN = Object.freeze({ col: 4, row: 12 });
   const BASE_POSITION = Object.freeze({ col: 6, row: 12 });
 
-  const MAX_ACTIVE_ENEMIES = 4;
   const LEVEL_CLEAR_DELAY = 2.3;
   const SPAWN_LOCK_TIME = 0.85;
   const HIGH_SCORE_KEY = 'steel-frontline.high-score.v1';
   const MUTED_KEY = 'steel-frontline.muted.v1';
+  const DIFFICULTY_KEY = 'steel-frontline.difficulty.v1';
 
   TG.TILE = TILE;
   TG.COLS = COLS;
@@ -115,6 +173,9 @@
   TG.COLORS = COLORS;
   TG.PLAYER = PLAYER;
   TG.ENEMY_TYPES = ENEMY_TYPES;
+  TG.DIFFICULTIES = DIFFICULTIES;
+  TG.DIFFICULTY_ORDER = DIFFICULTY_ORDER;
+  TG.DEFAULT_DIFFICULTY = DEFAULT_DIFFICULTY;
   TG.ENEMY_SIZE = ENEMY_SIZE;
   TG.BULLET_SIZE = BULLET_SIZE;
   TG.SPAWN_POINTS = SPAWN_POINTS;
@@ -125,5 +186,6 @@
   TG.SPAWN_LOCK_TIME = SPAWN_LOCK_TIME;
   TG.HIGH_SCORE_KEY = HIGH_SCORE_KEY;
   TG.MUTED_KEY = MUTED_KEY;
+  TG.DIFFICULTY_KEY = DIFFICULTY_KEY;
 })((typeof window !== 'undefined' ? window : globalThis).TankGame =
   (typeof window !== 'undefined' ? window : globalThis).TankGame || {});

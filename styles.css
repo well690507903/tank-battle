@@ -517,6 +517,28 @@ button:focus-visible {
   border-radius: 5px;
 }
 
+.screen-chip--diff {
+  color: #ffd2b3;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border-color: rgba(255, 138, 76, 0.32);
+  background: rgba(255, 122, 61, 0.08);
+}
+
+.screen-chip--diff[data-difficulty="easy"] {
+  color: var(--mint-soft);
+  border-color: rgba(67, 230, 179, 0.32);
+  background: rgba(67, 230, 179, 0.08);
+}
+
+.screen-chip--diff[data-difficulty="hard"] {
+  color: #ffb3a9;
+  border-color: rgba(255, 107, 90, 0.36);
+  background: rgba(255, 107, 90, 0.1);
+}
+
 .screen-clock {
   display: inline-flex;
   align-items: center;
@@ -785,6 +807,157 @@ button:focus-visible {
   color: var(--text-soft);
   font-size: 13.5px;
   line-height: 1.75;
+}
+
+/* ----------------------------- 难度选择 ----------------------------- */
+
+.difficulty-picker {
+  margin: 0 0 16px;
+  padding: 10px 12px 11px;
+  border: 1px solid rgba(142, 172, 194, 0.18);
+  border-radius: 13px;
+  background: linear-gradient(160deg, rgba(19, 33, 46, 0.86), rgba(9, 17, 25, 0.72));
+}
+
+.difficulty-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.difficulty-label {
+  flex: none;
+  width: 2.2em;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: 0.04em;
+}
+
+.difficulty-options {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.difficulty-option {
+  --diff-color: var(--accent-soft);
+  --diff-line: rgba(255, 138, 76, 0.62);
+  --diff-soft: rgba(255, 122, 61, 0.16);
+  position: relative;
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.difficulty-option[data-difficulty="easy"] {
+  --diff-color: var(--mint);
+  --diff-line: rgba(67, 230, 179, 0.62);
+  --diff-soft: rgba(67, 230, 179, 0.15);
+}
+
+.difficulty-option[data-difficulty="hard"] {
+  --diff-color: #ff8f84;
+  --diff-line: rgba(255, 107, 90, 0.65);
+  --diff-soft: rgba(255, 107, 90, 0.16);
+}
+
+.difficulty-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.difficulty-option-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 42px;
+  padding: 5px 4px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(8, 15, 22, 0.55);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.difficulty-option:hover .difficulty-option-body {
+  border-color: var(--line-strong);
+  background: rgba(20, 34, 46, 0.78);
+}
+
+.difficulty-option.is-selected .difficulty-option-body {
+  border-color: var(--diff-line);
+  background: linear-gradient(160deg, var(--diff-soft), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 0 0 1px var(--diff-soft), 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+.difficulty-option-label {
+  color: #cfdae4;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+}
+
+.difficulty-option-tag {
+  color: var(--faint);
+  font-size: 9.5px;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.difficulty-option.is-selected .difficulty-option-label {
+  color: var(--diff-color);
+}
+
+.difficulty-option.is-selected .difficulty-option-tag {
+  color: #d5e2ec;
+}
+
+.difficulty-option input:focus-visible + .difficulty-option-body {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.difficulty-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: #96abbd;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.difficulty-summary-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 122, 61, 0.12);
+}
+
+.difficulty-picker[data-difficulty="easy"] .difficulty-summary-dot {
+  background: var(--mint);
+  box-shadow: 0 0 0 3px rgba(67, 230, 179, 0.12);
+}
+
+.difficulty-picker[data-difficulty="hard"] .difficulty-summary-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px rgba(255, 107, 90, 0.14);
 }
 
 .mission-facts {
@@ -1757,6 +1930,7 @@ kbd {
     font-size: 11px;
     line-height: 1.7;
     text-align: right;
+    white-space: nowrap;
   }
 
   .touch-fire {
@@ -1899,6 +2073,14 @@ kbd {
     display: none;
   }
 
+  /* 窄屏保留难度标识，隐藏 GRID 标签以节省顶栏空间。 */
+  .screen-chip.screen-chip--diff {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 9px;
+    letter-spacing: 0.02em;
+  }
+
   .screen-sub {
     display: none;
   }
@@ -1912,7 +2094,7 @@ kbd {
   }
 
   .overlay-panel {
-    padding: 14px 14px 12px;
+    padding: 11px 12px 10px;
     border-radius: 15px;
   }
 
@@ -1924,7 +2106,7 @@ kbd {
 
   .overlay-title {
     margin-bottom: 8px;
-    font-size: clamp(30px, 8.8vw, 40px);
+    font-size: clamp(28px, 8vw, 38px);
   }
 
   .overlay-title--md {
@@ -1940,6 +2122,71 @@ kbd {
     margin-bottom: 12px;
     font-size: 12.5px;
     line-height: 1.62;
+  }
+
+  /* 移动端菜单优先展示难度选择与开始按钮，隐藏引导段、键位提示与最高分，确保面板完整落在首屏。 */
+  .menu-panel .overlay-lead,
+  .menu-panel .overlay-hint,
+  .menu-panel .overlay-best {
+    display: none;
+  }
+
+  .menu-panel .overlay-title {
+    margin-bottom: 6px;
+  }
+
+  .menu-panel .overlay-actions {
+    margin-bottom: 0;
+  }
+
+  .menu-panel .difficulty-picker {
+    margin-bottom: 8px;
+  }
+
+  .menu-panel .mission-facts {
+    margin-bottom: 10px;
+  }
+
+  .difficulty-picker {
+    margin-bottom: 10px;
+    padding: 8px 9px 7px;
+    border-radius: 11px;
+  }
+
+  .difficulty-row {
+    gap: 7px;
+  }
+
+  .difficulty-label {
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .difficulty-options {
+    gap: 5px;
+  }
+
+  .difficulty-option-body {
+    min-height: 38px;
+    padding: 3px 2px;
+    border-radius: 8px;
+  }
+
+  .difficulty-option-label {
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .difficulty-option-tag {
+    font-size: 8.5px;
+    letter-spacing: 0;
+  }
+
+  .difficulty-summary {
+    gap: 5px;
+    margin-top: 6px;
+    font-size: 10px;
+    line-height: 1.45;
   }
 
   .mission-facts {
@@ -2101,6 +2348,91 @@ kbd {
   }
 }
 
+/* 超窄屏（≤ 340px）隐藏触控区说明文字，避免方向键与 FIRE 按钮挤出屏幕。 */
+@media (max-width: 340px) {
+  .touch-tip {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) and (max-height: 620px) {
+  .menu-panel .kicker {
+    display: none;
+  }
+}
+
+/* 小屏手机（如 360×640）：进一步压缩菜单纵向节奏，保证难度选择与开始按钮完整可见。 */
+@media (max-width: 760px) and (max-height: 700px) {
+  .overlay {
+    padding: 6px;
+  }
+
+  .menu-panel {
+    padding: 9px 11px 8px;
+  }
+
+  .menu-panel .kicker {
+    margin-bottom: 6px;
+  }
+
+  .menu-panel .overlay-title {
+    margin-bottom: 5px;
+    font-size: clamp(25px, 7.2vw, 29px);
+  }
+
+  .menu-panel .difficulty-picker {
+    margin-bottom: 6px;
+    padding: 6px 8px 5px;
+  }
+
+  .menu-panel .difficulty-option-body {
+    min-height: 32px;
+  }
+
+  .menu-panel .difficulty-summary {
+    margin-top: 4px;
+    font-size: 9.5px;
+  }
+
+  .menu-panel .mission-facts {
+    margin-bottom: 7px;
+    padding: 5px 0;
+  }
+
+  .menu-panel .mission-facts strong {
+    font-size: 17px;
+  }
+
+  .menu-panel .btn-xl {
+    height: 40px;
+  }
+}
+
+/* 中等高度桌面窗口：隐藏菜单引导段并收紧面板，为难度选择器留出空间，确保开始按钮留在首屏。 */
+@media (max-height: 840px) and (min-width: 761px) {
+  .menu-panel .overlay-lead {
+    display: none;
+  }
+
+  .menu-panel {
+    padding: 24px 28px 22px;
+  }
+
+  .difficulty-picker {
+    margin-bottom: 12px;
+    padding: 9px 11px;
+  }
+
+  .difficulty-option-body {
+    min-height: 38px;
+    padding: 4px;
+  }
+
+  .difficulty-summary {
+    margin-top: 6px;
+  }
+}
+
 /* 矮窗口（如 1366×720、800×600）下压缩纵向节奏，保证覆盖层的核心操作始终在首屏内。 */
 @media (max-height: 700px) and (min-width: 761px) {
   .topbar {
@@ -2159,9 +2491,38 @@ kbd {
     line-height: 1.6;
   }
 
+  .menu-panel .overlay-title {
+    margin-bottom: 6px;
+    font-size: clamp(28px, 3.8vw, 34px);
+  }
+
   .mission-facts {
-    margin-bottom: 12px;
-    padding: 8px 0;
+    margin-bottom: 10px;
+    padding: 6px 0;
+  }
+
+  .difficulty-picker {
+    margin-bottom: 9px;
+    padding: 7px 10px 6px;
+  }
+
+  .difficulty-option-body {
+    min-height: 34px;
+    padding: 2px 4px;
+  }
+
+  .difficulty-option-label {
+    font-size: 12.5px;
+  }
+
+  .difficulty-option-tag {
+    font-size: 9px;
+  }
+
+  .difficulty-summary {
+    margin-top: 5px;
+    font-size: 10px;
+    line-height: 1.4;
   }
 
   .mission-facts strong {

@@ -124,6 +124,14 @@
       const isInteractive = target && typeof target.closest === 'function' &&
         target.closest('button, a, input, textarea, select, [role="button"]');
 
+      // 表单控件内的方向键与 Enter/Space 交给浏览器处理（例如难度单选组的箭头切换），不拦截。
+      if (target && typeof target.closest === 'function' && target.closest('input, select, textarea')) {
+        if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight' ||
+            code === 'Enter' || code === 'NumpadEnter' || code === 'Space') {
+          return;
+        }
+      }
+
       // 焦点位于按钮 / 链接上时，让 Enter 与 Space 走浏览器原生点击，避免重复触发。
       if (isInteractive && (code === 'Enter' || code === 'NumpadEnter' || code === 'Space')) return;
 

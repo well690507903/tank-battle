@@ -22,6 +22,7 @@
     restartTopBtn: $('restartTopBtn'),
     feedSector: $('feedSector'),
     feedLevelName: $('feedLevelName'),
+    feedDifficulty: $('feedDifficulty'),
     clockLabel: $('clockLabel'),
     levelCounter: $('levelCounter'),
     levelCode: $('levelCode'),
@@ -89,6 +90,18 @@
     try { window.localStorage.setItem(TG.MUTED_KEY, muted ? '1' : '0'); } catch (error) { /* 忽略隐私模式限制 */ }
   }
 
+  function loadDifficulty() {
+    try {
+      const stored = window.localStorage.getItem(TG.DIFFICULTY_KEY);
+      if (stored && TG.DIFFICULTIES[stored]) return stored;
+    } catch (error) { /* 忽略隐私模式限制 */ }
+    return TG.DEFAULT_DIFFICULTY;
+  }
+
+  function saveDifficulty(id) {
+    try { window.localStorage.setItem(TG.DIFFICULTY_KEY, id); } catch (error) { /* 忽略隐私模式限制 */ }
+  }
+
   /* ----------------------------- 工具函数 ----------------------------- */
 
   function pad(value, length) {
@@ -119,8 +132,11 @@
   let livesHtmlCache = '';
   let announceTimer = 0;
 
+  const initialDifficulty = loadDifficulty();
+
   const game = new TG.Game({
     bestScore: bestScore,
+    difficulty: initialDifficulty,
     onEvent: handleGameEvent,
   });
 
@@ -131,6 +147,34 @@
   });
 
   /* ----------------------------- 覆盖层界面 ----------------------------- */
+
+  function difficultyOptionsHtml() {
+    return TG.DIFFICULTY_ORDER.map(function (id) {
+      const diff = TG.DIFFICULTIES[id];
+      const checked = game.difficultyId === id;
+      return '' +
+        '<label class="difficulty-option' + (checked ? ' is-selected' : '') + '" data-difficulty="' + id + '">' +
+          '<input type="radio" name="difficulty" value="' + id + '" data-difficulty-input' + (checked ? ' checked' : '') + '>' +
+          '<span class="difficulty-option-body">' +
+            '<span class="difficulty-option-label">' + diff.label + '</span>' +
+            '<span class="difficulty-option-tag">' + diff.tag + '</span>' +
+          '</span>' +
+        '</label>';
+    }).join('');
+  }
+
+  function difficultyPickerHtml() {
+    return '' +
+      '<div class="difficulty-picker" data-difficulty="' + game.difficultyId + '">' +
+        '<div class="difficulty-row">' +
+          '<span class="difficulty-label" id="difficultyLabel">作战难度</span>' +
+          '<div class="difficulty-options" role="radiogroup" aria-labelledby="difficultyLabel">' +
+            difficultyOptionsHtml() +
+          '</div>' +
+        '</div>' +
+        '<p class="difficulty-summary"><span class="difficulty-summary-dot" aria-hidden="true"></span><span id="difficultySummary">' + game.difficulty.summary + '</span></p>' +
+      '</div>';
+  }
 
   function menuTemplate() {
     const totalSectors = game.levels.length;
@@ -144,10 +188,11 @@
         '<p class="kicker"><i class="kicker-dot" aria-hidden="true"></i>行动简报 // MISSION BRIEF</p>' +
         '<h1 class="overlay-title" id="overlayTitle">守住最后<br><em>一道防线</em></h1>' +
         '<p class="overlay-lead">敌军装甲纵队正从北侧逼近。驾驶主战坦克穿越废墟与水岸，击溃来犯之敌，守住指挥核心。</p>' +
+        difficultyPickerHtml() +
         '<ul class="mission-facts" aria-label="任务概览">' +
           '<li><strong>' + pad(totalSectors, 2) + '</strong><span>作战区域</span></li>' +
           '<li><strong>' + pad(totalEnemies, 2) + '</strong><span>敌方装甲</span></li>' +
-          '<li><strong>' + pad(TG.PLAYER.lives, 2) + '</strong><span>初始装甲</span></li>' +
+          '<li><strong id="factLives">' + pad(game.difficulty.lives, 2) + '</strong><span>初始装甲</span></li>' +
         '</ul>' +
         '<div class="overlay-actions">' +
           '<button class="btn btn-primary btn-xl" type="button" data-overlay-action="start" data-overlay-primary>开始作战' + ARROW_ICON + '</button>' +
@@ -228,7 +273,7 @@
         '</div>' +
         '<div class="result-grid result-grid--3">' +
           '<div><span>击毁敌军</span><strong>' + game.runStats.kills + '</strong></div>' +
-          '<div><span>剩余装甲</span><strong>' + game.lives + ' / ' + TG.PLAYER.lives + '</strong></div>' +
+          '<div><span>剩余装甲</span><strong>' + game.lives + ' / ' + game.maxLives + '</strong></div>' +
           '<div><span>历史最高</span><strong>' + formatScore(game.bestScore) + '</strong></div>' +
         '</div>' +
         '<div class="overlay-actions overlay-actions--row">' +
@@ -289,6 +334,41 @@
       if (game.state !== state || elements.overlay.hidden) return;
       focusOverlayTarget(state);
     });
+  }
+
+  /* ----------------------------- 难度选择 ----------------------------- */
+
+  function syncDifficultySelection() {
+    if (elements.overlay.dataset.state !== 'menu') return;
+    const diff = game.difficulty;
+    const picker = elements.overlay.querySelector('.difficulty-picker');
+    if (!picker) return;
+
+    picker.dataset.difficulty = diff.id;
+    picker.querySelectorAll('[data-difficulty-input]').forEach(function (input) {
+      const selected = input.value === diff.id;
+      input.checked = selected;
+      const option = input.closest('.difficulty-option');
+      if (option) option.classList.toggle('is-selected', selected);
+    });
+    const summary = picker.querySelector('#difficultySummary');
+    if (summary) summary.textContent = diff.summary;
+    const livesFact = picker.parentElement.querySelector('#factLives');
+    if (livesFact) livesFact.textContent = pad(diff.lives, 2);
+  }
+
+  function selectDifficulty(id) {
+    if (!game.setDifficulty(id)) {
+      syncDifficultySelection();
+      return false;
+    }
+    saveDifficulty(game.difficultyId);
+    syncDifficultySelection();
+    updateHud();
+    audio.unlock();
+    audio.play('click');
+    announce('已选择' + game.difficulty.name + '：' + game.difficulty.summary);
+    return true;
   }
 
   /* ----------------------------- 舞台提示与播报 ----------------------------- */
@@ -354,7 +434,7 @@
       if (active && (active === elements.overlay || elements.overlay.contains(active))) {
         if (typeof active.blur === 'function') active.blur();
       }
-      announce(previousState === 'paused' ? '继续作战' : '作战开始');
+      announce(previousState === 'paused' ? '继续作战' : '作战开始，' + game.difficulty.name);
     } else if (state === 'paused') {
       activeAudio('pause');
       announce('行动暂停');
@@ -368,14 +448,16 @@
       );
     } else if (state === 'victory') {
       hideStageBanner();
-      announce('全部战区肃清，任务完成。最终得分 ' + formatScore(game.score) + '。');
+      announce('全部战区肃清，' + game.difficulty.name + '任务完成。最终得分 ' + formatScore(game.score) + '。');
     } else if (state === 'gameover') {
       hideStageBanner();
       const reason = game.gameOverReason === 'base' ? '指挥核心被摧毁' : '装甲耗尽';
       announce('行动失败，' + reason + '。本次得分 ' + formatScore(game.score) + '。');
     } else if (state === 'menu') {
       hideStageBanner();
-      announce(previousState === null ? '钢铁前线已就绪，按 Enter 开始作战。' : '已返回主菜单');
+      announce(previousState === null
+        ? '钢铁前线已就绪，当前' + game.difficulty.name + '，按 Enter 开始作战。'
+        : '已返回主菜单，当前' + game.difficulty.name);
     } else if (previousState === null) {
       hideStageBanner();
     }
@@ -391,6 +473,10 @@
     switch (event.type) {
       case 'statechange':
         syncUiForState(event.previous);
+        break;
+      case 'difficultyChange':
+        syncDifficultySelection();
+        updateHud();
         break;
       case 'levelStart':
         showStageBanner(event.level);
@@ -450,7 +536,7 @@
   /* ----------------------------- HUD 更新 ----------------------------- */
 
   function buildLivesHtml(lives) {
-    const total = TG.PLAYER.lives;
+    const total = game.maxLives;
     let html = '';
     for (let i = 0; i < total; i += 1) {
       html += '<span class="life-pip' + (i < lives ? '' : ' is-lost') + '" aria-hidden="true">' + TANK_PIP_SVG + '</span>';
@@ -468,6 +554,13 @@
     const feedSector = level.code;
     setText(elements.feedSector, feedSector);
     setText(elements.feedLevelName, level.name);
+
+    const difficulty = game.difficulty;
+    setText(elements.feedDifficulty, '难度 · ' + difficulty.label);
+    elements.feedDifficulty.dataset.difficulty = difficulty.id;
+    const difficultyTitle = '当前作战难度：' + difficulty.name + '（' + difficulty.tag + '）';
+    if (elements.feedDifficulty.title !== difficultyTitle) elements.feedDifficulty.title = difficultyTitle;
+
     setText(elements.levelCounter, pad(game.levelIndex + 1, 2) + ' / ' + pad(game.levels.length, 2));
     setText(elements.levelCode, level.code);
     setText(elements.levelName, level.name);
@@ -487,7 +580,7 @@
       livesHtmlCache = livesHtml;
       elements.livesList.innerHTML = livesHtml;
     }
-    elements.livesList.setAttribute('aria-label', '剩余装甲 ' + game.lives + ' / ' + TG.PLAYER.lives);
+    elements.livesList.setAttribute('aria-label', '剩余装甲 ' + game.lives + ' / ' + game.maxLives);
 
     const total = game.totalEnemies;
     const remaining = game.getRemainingEnemies();
@@ -583,11 +676,41 @@
     }
   }
 
+  function getOverlayFocusable() {
+    const nodes = elements.overlay.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    );
+    return Array.prototype.filter.call(nodes, function (node) {
+      // 单选组只把当前选中的一项算作 Tab 停靠点，与浏览器原生行为一致。
+      if (node.type === 'radio') return node.checked;
+      return node.tabIndex !== -1;
+    });
+  }
+
   function bindUi() {
     elements.overlay.addEventListener('click', function (event) {
       const button = event.target.closest('[data-overlay-action]');
       if (!button) return;
       handleOverlayAction(button.dataset.overlayAction);
+    });
+
+    elements.overlay.addEventListener('change', function (event) {
+      const input = event.target && typeof event.target.closest === 'function'
+        ? event.target.closest('[data-difficulty-input]')
+        : null;
+      if (!input) return;
+      selectDifficulty(input.value);
+    });
+
+    // 焦点停在难度单选按钮上时，按 Enter 直接以当前难度开始作战。
+    elements.overlay.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter') return;
+      const input = event.target && typeof event.target.closest === 'function'
+        ? event.target.closest('[data-difficulty-input]')
+        : null;
+      if (!input || game.state !== 'menu') return;
+      event.preventDefault();
+      startNewGame();
     });
 
     elements.pauseBtn.addEventListener('click', function (event) {
@@ -627,7 +750,7 @@
     // 将 Tab 焦点限制在当前对话框内
     document.addEventListener('keydown', function (event) {
       if (event.key !== 'Tab' || elements.overlay.hidden) return;
-      const focusable = elements.overlay.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+      const focusable = getOverlayFocusable();
       if (focusable.length === 0) return;
 
       const first = focusable[0];

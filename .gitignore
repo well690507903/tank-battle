@@ -25,6 +25,9 @@ temp/
 !.env.example
 *.local
 
+# 工作区本地数据
+.workbuddy/
+
 # 操作系统与编辑器
 .DS_Store
 ._*

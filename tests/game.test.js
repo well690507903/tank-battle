@@ -518,3 +518,202 @@ test('长时间运行稳定性：多次重开与随机输入不会抛出异常',
     assert.ok(enemy.x >= 0 && enemy.x <= WORLD && enemy.y >= 0 && enemy.y <= WORLD);
   }
 });
+
+/* --------------------------------- 难度 --------------------------------- */
+
+test('难度配置：提供三档难度、默认标准档且挑战梯度清晰', function () {
+  assert.equal(TG.DIFFICULTY_ORDER.join(','), 'easy,normal,hard');
+  assert.equal(TG.DEFAULT_DIFFICULTY, 'normal');
+  const easy = TG.DIFFICULTIES.easy;
+  const normal = TG.DIFFICULTIES.normal;
+  const hard = TG.DIFFICULTIES.hard;
+
+  for (const id of TG.DIFFICULTY_ORDER) {
+    const diff = TG.DIFFICULTIES[id];
+    assert.equal(diff.id, id);
+    assert.ok(diff.label && diff.name && diff.summary);
+  }
+
+  // 默认「老兵」档必须与基础数值完全一致，保证不改变原有标准玩法。
+  assert.equal(normal.lives, TG.PLAYER.lives);
+  assert.equal(normal.respawnShield, TG.PLAYER.respawnShield);
+  assert.equal(normal.enemySpeed, 1);
+  assert.equal(normal.enemyBulletSpeed, 1);
+  assert.equal(normal.enemyReload, 1);
+  assert.equal(normal.spawnInterval, 1);
+  assert.equal(normal.maxActiveEnemies, TG.MAX_ACTIVE_ENEMIES);
+
+  // 新兵更宽松，精英更严苛：每一维都形成明确梯度。
+  assert.ok(easy.lives > normal.lives && normal.lives > hard.lives);
+  assert.ok(easy.enemySpeed < normal.enemySpeed && normal.enemySpeed < hard.enemySpeed);
+  assert.ok(easy.enemyBulletSpeed < normal.enemyBulletSpeed && normal.enemyBulletSpeed < hard.enemyBulletSpeed);
+  assert.ok(easy.enemyReload > normal.enemyReload && normal.enemyReload > hard.enemyReload);
+  assert.ok(easy.spawnInterval > normal.spawnInterval && normal.spawnInterval > hard.spawnInterval);
+  assert.ok(easy.maxActiveEnemies < normal.maxActiveEnemies && normal.maxActiveEnemies < hard.maxActiveEnemies);
+  assert.ok(easy.respawnShield > normal.respawnShield && normal.respawnShield > hard.respawnShield);
+});
+
+test('难度切换：菜单内自由选择并带入开局，游戏中锁定，返回菜单后保留选择', function () {
+  const events = [];
+  const game = makeGame(events);
+  assert.equal(game.state, 'menu');
+  assert.equal(game.difficultyId, 'normal');
+  assert.equal(game.lives, 3);
+  assert.equal(game.maxLives, 3);
+
+  assert.equal(game.setDifficulty('ghost'), false, '未知难度应被拒绝');
+  assert.equal(game.difficultyId, 'normal');
+
+  assert.equal(game.setDifficulty('hard'), true);
+  assert.equal(game.difficultyId, 'hard');
+  assert.equal(game.difficulty, TG.DIFFICULTIES.hard);
+  assert.equal(game.lives, 2, '菜单预览的初始装甲应随难度更新');
+  assert.equal(game.maxLives, 2);
+  const changeEvent = events.find(function (event) { return event.type === 'difficultyChange'; });
+  assert.ok(changeEvent && changeEvent.id === 'hard');
+
+  game.startNewGame();
+  assert.equal(game.state, 'playing');
+  assert.equal(game.difficultyId, 'hard');
+  assert.equal(game.lives, 2, '开局装甲应采用精英档的 2 格');
+  assert.equal(game.player.shield, TG.DIFFICULTIES.hard.respawnShield);
+
+  assert.equal(game.setDifficulty('easy'), false, '作战中不允许切换难度');
+  assert.equal(game.difficultyId, 'hard');
+  assert.equal(game.lives, 2);
+
+  game.goToMenu();
+  assert.equal(game.state, 'menu');
+  assert.equal(game.difficultyId, 'hard', '返回菜单应保留当前选择');
+  assert.equal(game.lives, 2);
+
+  assert.equal(game.setDifficulty('easy'), true);
+  assert.equal(game.lives, 5);
+  game.startNewGame();
+  assert.equal(game.lives, 5);
+  assert.equal(game.player.shield, TG.DIFFICULTIES.easy.respawnShield);
+
+  const easyGame = makeGame([], { difficulty: 'easy' });
+  assert.equal(easyGame.difficultyId, 'easy');
+  assert.equal(easyGame.lives, 5);
+  const fallbackGame = makeGame([], { difficulty: 'unknown' });
+  assert.equal(fallbackGame.difficultyId, 'normal', '无效的初始难度应回退到默认档');
+  assert.equal(fallbackGame.lives, 3);
+});
+
+test('难度生效：敌军属性、实际移动速度、同屏上限与刷新节奏随难度变化', function () {
+  const spec = TG.ENEMY_TYPES.basic;
+
+  function measure(id) {
+    const game = freshGame([], { difficulty: id });
+    game.enemyQueue = ['basic'];
+    game.spawnTimer = 9999;
+    const startX = 6 * TILE + TILE / 2;
+    const enemy = game.spawnEnemy('basic', startX, TILE / 2);
+    enemy.spawnTimer = 0;
+    enemy.aiTimer = 999;
+    enemy.fireTimer = 999;
+    enemy.direction = 'right';
+
+    advance(game, 0.6, { dir: null, fire: false });
+    const moved = enemy.x - startX;
+
+    enemy.fireTimer = 0;
+    game.bullets = [];
+    advance(game, 1 / 60, { dir: null, fire: false });
+    const bullet = game.bullets.find(function (item) { return item.alive && item.owner === 'enemy'; });
+
+    return {
+      game: game,
+      enemy: enemy,
+      moved: moved,
+      bullet: bullet,
+      expectedBulletSpeed: Math.round(spec.bulletSpeed * TG.DIFFICULTIES[id].enemyBulletSpeed),
+    };
+  }
+
+  const easy = measure('easy');
+  const normal = measure('normal');
+  const hard = measure('hard');
+
+  // 标准档保持原有手感，简单更慢、困难更快。
+  assert.equal(normal.enemy.speed, spec.speed);
+  assert.equal(normal.enemy.bulletSpeed, spec.bulletSpeed);
+  assert.equal(normal.enemy.reload, spec.reload);
+  assert.ok(Math.abs(normal.moved - spec.speed * 0.6) < 1, '标准难度下敌军 0.6 秒位移应保持基础值');
+  assert.ok(easy.moved < normal.moved && normal.moved < hard.moved, '同一时间内敌军位移应随难度递增');
+  assert.ok(easy.enemy.speed < normal.enemy.speed && normal.enemy.speed < hard.enemy.speed);
+  assert.ok(easy.enemy.bulletSpeed < normal.enemy.bulletSpeed && normal.enemy.bulletSpeed < hard.enemy.bulletSpeed);
+  assert.ok(easy.enemy.reload > normal.enemy.reload && normal.enemy.reload > hard.enemy.reload, '开火间隔应随难度缩短');
+
+  // 敌军实际射出的炮弹速度也应采用难度缩放后的值。
+  for (const item of [easy, normal, hard]) {
+    assert.ok(item.bullet, '敌军开火后应生成炮弹');
+    assert.equal(item.bullet.speed, item.expectedBulletSpeed);
+  }
+
+  assert.equal([easy, normal, hard].map(function (item) {
+    return item.game.getActiveEnemyLimit();
+  }).join(','), '3,4,5', '同屏敌军上限应随难度递增');
+
+  const intervals = [easy, normal, hard].map(function (item) {
+    return item.game.getSpawnInterval();
+  });
+  assert.ok(intervals[0] > intervals[1] && intervals[1] > intervals[2], '敌军刷新间隔应随难度缩短');
+  assert.ok(Math.abs(intervals[1] - TG.LEVELS[0].spawnInterval) < 1e-9, '标准档刷新间隔应与关卡配置一致');
+
+  function spawnedOver(id, seconds) {
+    const game = freshGame([], { difficulty: id });
+    game.spawnTimer = 0;
+    advance(game, seconds, { dir: null, fire: false });
+    return game.spawnedCount;
+  }
+
+  const spawnedEasy = spawnedOver('easy', 7.5);
+  const spawnedNormal = spawnedOver('normal', 7.5);
+  const spawnedHard = spawnedOver('hard', 7.5);
+  assert.ok(spawnedEasy < spawnedNormal && spawnedNormal < spawnedHard,
+    '相同时间内刷出的敌军数量应随难度递增：' + [spawnedEasy, spawnedNormal, spawnedHard].join(' / '));
+  assert.equal(spawnedEasy, 3, '新兵档同屏最多 3 辆');
+  assert.equal(spawnedNormal, 4, '老兵档同屏最多 4 辆');
+  assert.equal(spawnedHard, 5, '精英档同屏最多 5 辆');
+});
+
+test('难度生效：初始装甲、重生护盾与过关抢修上限按难度结算', function () {
+  for (const id of TG.DIFFICULTY_ORDER) {
+    const diff = TG.DIFFICULTIES[id];
+    const game = freshGame([], { difficulty: id });
+    assert.equal(game.lives, diff.lives, id + ' 初始装甲');
+    assert.equal(game.maxLives, diff.lives, id + ' 装甲上限');
+    assert.equal(game.player.shield, diff.respawnShield, id + ' 开局护盾');
+
+    // 被击毁一次：只损失 1 格装甲，重生后按该难度给予护盾。
+    game.enemyQueue = ['basic'];
+    game.player.shield = 0;
+    game.bullets = [bulletAt(game.player.x, 540, 'enemy', 'down', 300)];
+    advance(game, 0.25, { dir: null, fire: false });
+    assert.equal(game.player.alive, false);
+    assert.equal(game.lives, diff.lives - 1, id + ' 被击毁后应只损失 1 格装甲');
+
+    advance(game, 1.25, { dir: null, fire: false });
+    assert.equal(game.player.alive, true, id + ' 应在重生延迟后重新部署');
+    assert.ok(game.player.shield > diff.respawnShield - 0.4 && game.player.shield <= diff.respawnShield,
+      id + ' 重生护盾应使用难度配置，实际 ' + game.player.shield);
+
+    // 过关抢修：回复 1 格，且上限为该难度的装甲上限（新兵 5 / 老兵 3 / 精英 2）。
+    game.lives = diff.lives - 1;
+    game.enemyQueue = [];
+    game.enemies = [];
+    game.checkLevelState();
+    assert.equal(game.lives, diff.lives, id + ' 过关抢修应回复到该难度上限');
+    assert.equal(game.lastClearRepair, true);
+
+    // 满装甲过关不再溢出上限。
+    const full = freshGame([], { difficulty: id });
+    full.enemyQueue = [];
+    full.enemies = [];
+    full.checkLevelState();
+    assert.equal(full.lives, diff.lives, id + ' 满装甲过关不应超过难度上限');
+    assert.equal(full.lastClearRepair, false);
+  }
+});

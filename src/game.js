@@ -39,12 +39,15 @@
       this.random = typeof opts.random === 'function' ? opts.random : Math.random;
       this.levels = opts.levels || TG.LEVELS;
       this.bestScore = Math.max(0, Number(opts.bestScore) || 0);
+      this.difficultyId = TG.DIFFICULTIES[opts.difficulty] ? opts.difficulty : TG.DEFAULT_DIFFICULTY;
+      this.difficulty = TG.DIFFICULTIES[this.difficultyId];
 
       this.state = 'menu';
       this.previousState = null;
       this.levelIndex = 0;
       this.score = 0;
-      this.lives = PLAYER.lives;
+      this.lives = this.difficulty.lives;
+      this.maxLives = this.difficulty.lives;
       this.time = 0;
       this.shake = 0;
 
@@ -91,6 +94,20 @@
       this.previousState = previous;
       this.state = nextState;
       this.emit('statechange', { state: nextState, previous: previous });
+    }
+
+    setDifficulty(id) {
+      const next = TG.DIFFICULTIES[id];
+      if (!next || this.state !== 'menu') return false;
+      if (this.difficultyId === id) return true;
+
+      this.difficultyId = id;
+      this.difficulty = next;
+      this.maxLives = next.lives;
+      this.lives = next.lives;
+      this.loadLevel(0, true);
+      this.emit('difficultyChange', { id: id, difficulty: next });
+      return true;
     }
 
     loadLevel(index, silent) {
@@ -145,7 +162,7 @@
         alive: true,
         moving: false,
         tread: 0,
-        shield: PLAYER.respawnShield,
+        shield: this.difficulty.respawnShield,
         fireCooldown: 0,
         respawnTimer: 0,
         flash: 0,
@@ -154,7 +171,8 @@
 
     startNewGame() {
       this.score = 0;
-      this.lives = PLAYER.lives;
+      this.lives = this.difficulty.lives;
+      this.maxLives = this.difficulty.lives;
       this.runStats = this.createRunStats();
       this.gameOverReason = null;
       this.lastClearBonus = 0;
@@ -170,7 +188,8 @@
 
     goToMenu() {
       this.score = 0;
-      this.lives = PLAYER.lives;
+      this.lives = this.difficulty.lives;
+      this.maxLives = this.difficulty.lives;
       this.runStats = this.createRunStats();
       this.gameOverReason = null;
       this.lastClearBonus = 0;
@@ -278,7 +297,7 @@
       player.direction = 'up';
       player.alive = true;
       player.moving = false;
-      player.shield = PLAYER.respawnShield;
+      player.shield = this.difficulty.respawnShield;
       player.fireCooldown = 0;
       player.flash = 0;
       player.respawnTimer = 0;
@@ -310,7 +329,11 @@
     /* ------------------------------- 敌军 ------------------------------- */
 
     getActiveEnemyLimit() {
-      return this.level.maxActiveEnemies || TG.MAX_ACTIVE_ENEMIES;
+      return this.level.maxActiveEnemies || this.difficulty.maxActiveEnemies;
+    }
+
+    getSpawnInterval() {
+      return this.level.spawnInterval * this.difficulty.spawnInterval;
     }
 
     updateEnemies(dt) {
@@ -405,7 +428,7 @@
           const type = this.enemyQueue.shift();
           this.spawnEnemy(type, x, y);
           this.spawnCursor = (index + 1) % TG.SPAWN_POINTS.length;
-          this.spawnTimer = this.level.spawnInterval;
+          this.spawnTimer = this.getSpawnInterval();
           return;
         }
       }
@@ -422,6 +445,7 @@
     spawnEnemy(type, x, y) {
       const spec = ENEMY_TYPES[type];
       if (!spec) throw new Error('未知敌军类型：' + type);
+      const modifiers = this.difficulty;
 
       const enemy = {
         id: this.nextTankId++,
@@ -432,9 +456,9 @@
         y: y,
         size: ENEMY_SIZE,
         direction: 'down',
-        speed: spec.speed,
-        bulletSpeed: spec.bulletSpeed,
-        reload: spec.reload,
+        speed: Math.round(spec.speed * modifiers.enemySpeed),
+        bulletSpeed: Math.round(spec.bulletSpeed * modifiers.enemyBulletSpeed),
+        reload: spec.reload * modifiers.enemyReload,
         hp: spec.hp,
         maxHp: spec.hp,
         scoreValue: spec.score,
@@ -827,8 +851,8 @@
         return;
       }
 
-      // 战区肃清后的战地抢修：回复 1 点装甲（不超过上限），帮助玩家撑过后续战区。
-      const repaired = this.lives < PLAYER.lives;
+      // 战区肃清后的战地抢修：回复 1 点装甲（不超过当前难度的装甲上限），帮助玩家撑过后续战区。
+      const repaired = this.lives < this.maxLives;
       if (repaired) this.lives += 1;
       this.lastClearRepair = repaired;
 
